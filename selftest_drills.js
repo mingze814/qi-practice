@@ -101,4 +101,25 @@ const GEN = {
     return {q: `n = ${n}. Runs gave z = ${zs.map(b).join(', ')} (all with z·s = 0 mod 2). &nbsp;The hidden s ≠ 0 is ?`, kind: 'choice', options: opts, correct: opts.indexOf(truth), work: `Each z gives a parity equation on the s<sub>i</sub>; eliminate mod 2 ⇒ s = ${truth}`}; },
   'd-tut-grover': () => { const N = pick([4, 8, 8, 16]), a = Array.from({length: N}, () => pick([-2, -1, 0, 1, 2, 3, 4])), m = a.reduce((x, y) => x + y, 0) / N, j = Math.floor(Math.random() * N), ans = 2 * m - a[j];
     return {q: `Inversion about the mean D: a → 2ā − a on the amplitudes (${a.join(', ')}). &nbsp;New amplitude at position ${j + 1} (counting from 1) = ?`, kind: 'num', ans, work: `ā = ${fmt(a.reduce((x, y) => x + y, 0))}/${N} = ${fmt(m)} ⇒ 2·${fmt(m)} − (${a[j]}) = ${fmt(ans)}`}; },
+  /* ---- Problem Set 4 drills (bank: selftest/core_part2.json) ---- */
+  'd-pe-prob': () => { const t = pick([2, 3]), N = 2 ** t, [s, phi] = pick([['1/3', 1 / 3], ['1/6', 1 / 6], ['1/8', 1 / 8], ['3/8', 3 / 8], ['1/5', 0.2], ['2/3', 2 / 3], ['5/6', 5 / 6], ['1/12', 1 / 12]]), y = Math.floor(Math.random() * N);
+    let re = 0, im = 0; for (let k = 0; k < N; k++) { re += Math.cos(2 * Math.PI * k * (phi - y / N)); im += Math.sin(2 * Math.PI * k * (phi - y / N)); } const p = (re * re + im * im) / (N * N), d = phi - y / N;
+    return {q: `Phase estimation, t = ${t} counting qubits, φ = ${s}. &nbsp;p(y = ${y}) = ?`, kind: 'num', ans: p, work: `δ = φ − y/${N} = ${fmt(d)}; p = sin²(${N}πδ)/(${N * N} sin²(πδ)) = ${fmt(p)}`}; },
+  'd-qft-entry': () => { const N = pick([4, 8]), x = Math.floor(Math.random() * N), y = Math.floor(Math.random() * N);
+    if (Math.random() < 0.5) { const th = ((x * y) % N) / N; return {q: `F<sub>${N}</sub>: ⟨y|F|x⟩ = N<sup>−1/2</sup>e<sup>2πiθ</sup> for x = ${x}, y = ${y}. &nbsp;θ (a fraction of a turn, mod 1) = ?`, kind: 'num', ans: th, work: `θ = xy/N = ${x * y}/${N} ≡ ${fmt(th)} (mod 1)`}; }
+    const r = (N - x) % N, opts = Array.from({length: N}, (_, i) => `|${i}⟩`); return {q: `F<sub>${N}</sub>² |${x}⟩ = ?`, kind: 'choice', options: opts, correct: r, work: `F² : |x⟩ → |−x mod ${N}⟩ = |${r}⟩`}; },
+  'd-pc-factor': () => { const c = 1 + Math.floor(Math.random() * 7), j = pick([1, 2, 3]), w = 2 ** (3 - j), a = ((c * w) / 4) % 2;
+    return {q: `N = 8, P<sub>c</sub> with c = ${c} = ⊗ diag(1, e<sup>iθ<sub>j</sub></sup>), qubit 1 = most significant. &nbsp;θ<sub>${j}</sub>/π (mod 2) = ?`, kind: 'num', ans: a, work: `weight w = ${w}: θ = 2π·${c}·${w}/8 = π·${c * w}/4 ≡ ${fmt(a)}π`}; },
+  'd-htest': () => { const [s, phi] = pick([['1/8', 1 / 8], ['1/6', 1 / 6], ['1/12', 1 / 12], ['3/8', 3 / 8], ['1/3', 1 / 3], ['1/4', 1 / 4], ['5/12', 5 / 12]]), im = Math.random() < 0.4;
+    const a = im ? (1 + Math.sin(2 * Math.PI * phi)) / 2 : Math.cos(Math.PI * phi) ** 2;
+    return {q: `Hadamard test, U|u⟩ = e<sup>2πiφ</sup>|u⟩, φ = ${s}${im ? ', with S<sup>†</sup> on the control before the second H' : ''}. &nbsp;p(0) = ?`, kind: 'num', ans: a, work: im ? `(1 + sin 2π·${s})/2 = ${fmt(a)}` : `cos²(π·${s}) = (1 + cos 2π·${s})/2 = ${fmt(a)}`}; },
+  /* ---- tutorial T13 / T10 drills (bank: selftest/core_tutorial.json) ---- */
+  'd-tut-shift-diag': () => { const N = pick([4, 8]), n = N === 4 ? 2 : 3, L = ['1', 'T', 'S', 'ST', 'Z', 'ZT', 'S†', 'S†T'], str = c => Array.from({length: n}, (_, i) => L[(c * 2 ** (n - 1 - i) * (8 / N)) % 8]).join('⊗'); const c = 1 + Math.floor(Math.random() * (N - 1)), truth = str(c);
+    const others = [...new Set(Array.from({length: N - 1}, (_, i) => str(i + 1)).filter(s => s !== truth))]; const opts = shuffle([truth, ...shuffle(others).slice(0, 3)]);
+    return {q: `N = ${N}: P<sub>${c}</sub> = Σ<sub>y</sub> ω<sup>${c}y</sup>|y⟩⟨y| = ?`, kind: 'choice', options: opts, correct: opts.indexOf(truth), work: `qubit weights ${Array.from({length: n}, (_, i) => 2 ** (n - 1 - i)).join(', ')}: phase 2π·${c}·w/${N} per qubit (½ turn = Z, ¼ = S, ⅛ = T) ⇒ ${truth}`}; },
+  'd-tut-hadamard-test-p0': () => { const [re, im] = pick([[0.5, 0.5], [0.8, 0.6], [0.6, -0.8], [0, 1], [-0.6, 0.6], [0.3, -0.4]]), useIm = Math.random() < 0.5, a = (1 + (useIm ? im : re)) / 2;
+    const z = `${re}${im < 0 ? ' − ' : ' + '}${Math.abs(im)}i`;
+    return {q: `⟨ψ|U|ψ⟩ = ${z}. Hadamard test${useIm ? ' with S<sup>†</sup> on the control before the second H' : ''}. &nbsp;p(0) = ?`, kind: 'num', ans: a, work: `p(0) = (1 + ${useIm ? 'Im' : 'Re'})/2 = (1 + ${useIm ? im : re})/2 = ${fmt(a)}`}; },
+  'd-tut-binfrac': () => { const n = pick([3, 4]), x = 1 + Math.floor(Math.random() * (2 ** n - 1)), j = 1 + Math.floor(Math.random() * n), m = n - j + 1, v = (x % 2 ** m) / 2 ** m, b = x.toString(2).padStart(n, '0');
+    return {q: `n = ${n}, x = ${b}. In F|x⟩ one qubit is (|0⟩ + e<sup>2πiθ</sup>|1⟩)/√2 with θ = 0.x<sub>${j}</sub>…x<sub>${n}</sub>. &nbsp;θ = ?`, kind: 'num', ans: v, work: `last ${m} bit${m > 1 ? 's' : ''} of ${b}: ${(x % 2 ** m).toString(2).padStart(m, '0')}₂/${2 ** m} = ${fmt(v)}`}; },
 };
